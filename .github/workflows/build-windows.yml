@@ -29,8 +29,20 @@ jobs:
 
       - name: Build game EXE (PyInstaller)
         run: |
-          python -m PyInstaller --noconfirm FishingTales.spec
-          if (!(Test-Path "dist/FishingTales.exe")) { throw "FishingTales.exe was not created" }
+          python -m PyInstaller --noconfirm --clean FishingTales.spec
+          Write-Host "== dist contents =="
+          if (Test-Path dist) { Get-ChildItem -Recurse dist | Select-Object FullName, Length | Format-Table -AutoSize }
+          $exe = "dist\FishingTales.exe"
+          if (!(Test-Path $exe)) {
+            # Fallback for one-folder builds
+            $cand = Get-ChildItem -Path dist -Recurse -Filter "FishingTales.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($cand) {
+              New-Item -ItemType Directory -Force -Path dist | Out-Null
+              Copy-Item $cand.FullName $exe -Force
+              Write-Host "Copied EXE from $($cand.FullName) to $exe"
+            }
+          }
+          if (!(Test-Path $exe)) { throw "FishingTales.exe was not created" }
 
       - name: Install NSIS
         run: choco install nsis -y --no-progress
@@ -38,11 +50,15 @@ jobs:
       - name: Build Setup EXE (NSIS)
         run: |
           $version = "1.0.0"
+          $exe = (Resolve-Path "dist\FishingTales.exe").Path
+          $out = Join-Path (Resolve-Path "dist").Path "FishingTales-Setup-$version.exe"
           $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
           if (!(Test-Path $makensis)) { $makensis = "makensis" }
-          & $makensis /DVERSION=$version /DEXE=dist\FishingTales.exe /DOUTFILE=dist\FishingTales-Setup-$version.exe installer\fishingtales.nsi
+          Write-Host "Using EXE: $exe"
+          Write-Host "Output: $out"
+          & $makensis /DVERSION=$version "/DEXE=$exe" "/DOUTFILE=$out" installer\fishingtales.nsi
           if ($LASTEXITCODE -ne 0) { throw "NSIS build failed" }
-          if (!(Test-Path "dist/FishingTales-Setup-$version.exe")) { throw "Setup EXE was not created" }
+          if (!(Test-Path $out)) { throw "Setup EXE was not created" }
 
       - name: Upload EXE artifacts
         uses: actions/upload-artifact@v4
