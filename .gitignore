@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+
+# Virtual envs
+.venv/
+venv/
+env/
+
+# Build outputs
+build/
+dist/
+*.spec.bak
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local runtime
+saves/
+*.log
+
+# Generated screenshots/packages
+Fishing-Tales-Screenshots-1080p/
+Fishing-Tales-Screenshots-1080p.zip
+*.zip
